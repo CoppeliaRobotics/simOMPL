@@ -1,4 +1,5 @@
-local simOMPL = loadPlugin 'simOMPL';
+local simOMPL = loadPlugin 'simOMPL'
+local sim = require 'sim-1'
 
 -- @fun setGoalStates set multiple goal states at once, equivalent to calling simOMPL.setGoalState, simOMPL.addGoalState, simOMPL.addGoalState...
 -- @arg string taskHandle the handle of the task
