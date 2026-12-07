@@ -37,6 +37,7 @@ end
 -- @fun getProjectedPathLength get the length of the path projected onto the default projection
 -- @arg string taskHandle the handle of the task
 -- @arg table.float path the path, as returned by simOMPL.getPath
+-- @ret float length the projected path length
 -- @cats path, projection
 function simOMPL.getProjectedPathLength(taskHandle, path)
     local m = simOMPL.projectionSize(taskHandle)
@@ -195,7 +196,7 @@ end
 -- @arg int jointHandle handle of the joint
 -- @arg {type='int',default=0} useForProjection use for projection
 -- @arg {type='float',default=1} weight weight
--- @ret int ssHandle handle of the state space
+-- @ret string ssHandle handle of the state space
 -- @cats state
 function simOMPL.createStateSpaceForJoint(name, jointHandle, useForProjection, weight)
     local cyclic, interval = sim.getJointInterval(jointHandle)
