@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 <?xml-stylesheet type="text/xsl" href="callbacks.xsl"?>
 
-<plugin name="simOMPL" info="OMPL (open motion planning library) Plugin" author="federico.ferri.it@gmail.com">
+<plugin name="simOMPL" version="2" info="OMPL (open motion planning library) Plugin" author="federico.ferri.it@gmail.com">
     <description>The list of API functions below allows you to define and solve a motion planning problem with OMPL.</description>
     <command name="createStateSpace">
         <description>Create a component of the state space for the motion planning problem.
@@ -471,8 +471,8 @@
             </param>
         </params>
         <return>
-            <param name="states" type="double[]">
-                <description>a table of states, representing the solution, from start to goal. States are specified linearly.</description>
+            <param name="states" type="matrix" storage="eigen">
+                <description>a matrix of states, representing the solution, from start to goal (one state per row).</description>
             </param>
         </return>
     </command>
@@ -490,8 +490,8 @@
             </param>
         </params>
         <return>
-            <param name="states" type="double[]">
-                <description>a table of states, representing the configurations in the constructed search graph. States are specified linearly.</description>
+            <param name="states" type="matrix" storage="eigen">
+                <description>a matrix of states, representing the configurations in the constructed search graph (one state per row).</description>
             </param>
             <param name="tags" type="int[]">
                 <description>a table of tags (one integer for every vertex)</description>
@@ -547,8 +547,8 @@ end
             <param name="solved" type="bool">
                 <description>true if a solution has been found.</description>
             </param>
-            <param name="states" type="double[]">
-                <description>a table of states, representing the solution, from start to goal. States are specified linearly.</description>
+            <param name="states" type="matrix" storage="eigen">
+                <description>a matrix of states, representing the solution, from start to goal (one state per row).</description>
             </param>
         </return>
     </command>
@@ -680,13 +680,13 @@ end
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
-                <description>state vector(s)</description>
+            <param name="state" type="matrix" storage="eigen">
+                <description>matrix of state vectors (one state per row)</description>
             </param>
         </params>
         <return>
-            <param name="projection" type="double[]">
-                <description>state projection vector(s)</description>
+            <param name="projection" type="matrix" storage="eigen">
+                <description>matrix of state projection vectors (one projection vector per row)</description>
             </param>
         </return>
     </command>
