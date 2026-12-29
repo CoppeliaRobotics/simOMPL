@@ -163,12 +163,14 @@ end
 
 -- @fun createStateSpaceForJoint convenience function that wraps simOMPL.createStateSpace
 -- @arg string name name of the state space
--- @arg int jointHandle handle of the joint
+-- @arg handle jointHandle handle of the joint
 -- @arg {type='int',default=0} useForProjection use for projection
 -- @arg {type='float',default=1} weight weight
 -- @ret string ssHandle handle of the state space
 -- @cats state
 function simOMPL.createStateSpaceForJoint(name, jointHandle, useForProjection, weight)
+    local sim2 = require 'sim-2'
+    jointHandle = sim2.Object:tohandle(jointHandle)
     local cyclic, interval = sim.getJointInterval(jointHandle)
     return simOMPL.createStateSpace(
                name, cyclic and simOMPL.StateSpaceType.cyclic_joint_position or
@@ -180,13 +182,15 @@ end
 
 -- @fun setStateSpaceForJoints convenience function that wraps simOMPL.setStateSpace
 -- @arg string taskHandle the handle of the task
--- @arg table.int jointHandles handles of the joints
+-- @arg handle[] jointHandles handles of the joints
 -- @arg {type='table',item_type='int',default='{}'} useForProjection use for projection, same size as jointHandles
 -- @arg {type='table',item_type='float',default='{}'} weight weights, same size as jointHandles
 -- @cats state
 function simOMPL.setStateSpaceForJoints(taskHandle, jointHandles, useForProjection, weights)
+    local sim2 = require 'sim-2'
     local ss = {}
     for i, jointHandle in ipairs(jointHandles) do
+        jointHandle = sim2.Object:tohandle(jointHandle)
         table.insert(
             ss, simOMPL.createStateSpaceForJoint(
                 table.unpack {
