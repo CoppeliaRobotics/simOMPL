@@ -3,11 +3,12 @@ local sim = require 'sim-1'
 
 -- @fun setGoalStates set multiple goal states at once, equivalent to calling simOMPL.setGoalState, simOMPL.addGoalState, simOMPL.addGoalState...
 -- @arg string taskHandle the handle of the task
--- @arg {type='table',size='1..*'} states a table of tables, one element for each goal state
+-- @arg matrix states a matrix of states, one state per column
 -- @cats task, goal
 function simOMPL.setGoalStates(taskHandle, states)
-    simOMPL.setGoalState(taskHandle, states[1])
-    for i = 2, #states do simOMPL.addGoalState(taskHandle, states[i]) end
+    assert(states:cols() > 0)
+    simOMPL.setGoalState(taskHandle, states:coldata(1))
+    for i = 2, #states do simOMPL.addGoalState(taskHandle, state:coldata(i)) end
 end
 
 -- @fun getPathStateCount get the number of states in the given path
@@ -16,7 +17,7 @@ end
 -- @ret int count the number of states in the path
 -- @cats path, state
 function simOMPL.getPathStateCount(taskHandle, path)
-    return path:rows()
+    return path:cols()
 end
 
 -- @fun getPathState extract the state at specified index from the given path
@@ -27,8 +28,8 @@ end
 -- @cats path, state
 function simOMPL.getPathState(taskHandle, path, index)
     if index == 0 then error('invalid index') end
-    if index < 0 then index = path:rows() + index + 1 end
-    return path:rowdata(index)
+    if index < 0 then index = path:cols() + index + 1 end
+    return path:coldata(index)
 end
 
 -- @fun getProjectedPathLength get the length of the path projected onto the default projection
@@ -38,16 +39,9 @@ end
 -- @cats path, projection
 function simOMPL.getProjectedPathLength(taskHandle, path)
     local pathProjection = simOMPL.projectStates(taskHandle, path)
-    local rows = pathProjection:rows()
-    local cols = pathProjection:cols()
     local length = 0
-    for i = 2, rows do
-        local s = 0
-        for j = 1, cols do
-            local d = pathProjection:item(i, j) - pathProjection:item(i - 1, j)
-            s = s + d * d
-        end
-        length = length + math.sqrt(s)
+    for i = 2, pathProjection:cols() do
+        length = length + (pathProjection:col(i) - pathProjection:col(i - 1)):norm()
     end
     return length
 end
@@ -58,10 +52,10 @@ end
 -- @ret matrix reversedPath the reversed path
 -- @cats path
 function simOMPL.getReversedPath(taskHandle, path)
-    local rows = path:rows()
-    local p = sim.Matrix(rows, path:cols())
-    for i = 1, rows do
-        p:setrowdata(i, path:rowdata(rows - i + 1))
+    local rows, cols = path:rows(), path:cols()
+    local p = sim.Matrix(rows, cols)
+    for i = 1, cols do
+        p:setcoldata(i, path:coldata(cols - i + 1))
     end
     return p
 end
@@ -72,15 +66,13 @@ end
 -- @cats projection
 function simOMPL.projectionSize(taskHandle)
     local s = simOMPL.readState(taskHandle)
-    local p = simOMPL.projectStates(taskHandle, sim.Matrix(1, #s, s))
-    return p:cols()
+    local p = simOMPL.projectStates(taskHandle, sim.Vector(s))
+    return p:rows()
 end
 
-function simOMPL.__projectionMustBe3D(taskHandle)
+local function __projectionMustBe3D(taskHandle)
     if simOMPL.projectionSize(taskHandle) ~= 3 then
-        error(
-            'this functions works only with 3D projections (pass useForProjection=1 to createStateSpace wherever appropriate, or otherwise use setProjectionEvaluationCallback to specify a custom projection to map the state into a 3D point)'
-        )
+        error('this functions works only with 3D projections (pass useForProjection=1 to createStateSpace wherever appropriate, or otherwise use setProjectionEvaluationCallback to specify a custom projection to map the state into a 3D point)')
     end
 end
 
@@ -93,19 +85,16 @@ end
 -- @ret table.int dwos a table of handles of new drawing objects
 -- @cats path, drawing
 function simOMPL.drawPath(taskHandle, path, lineSize, color, extraAttributes)
-    simOMPL.__projectionMustBe3D(taskHandle)
+    __projectionMustBe3D(taskHandle)
     lineSize = lineSize or 2
     parentObjectHandle = -1
     color = color or {1, 0, 0}
     extraAttributes = extraAttributes or 0
     sim.setStepping(true)
-    local dwoPath = sim.addDrawingObject(
-                        sim.drawing_lines + extraAttributes, lineSize, 0, parentObjectHandle, 99999,
-                        color
-                    )
+    local dwoPath = sim.addDrawingObject(sim.drawing_lines + extraAttributes, lineSize, 0, parentObjectHandle, 99999, color)
     local pathProjection = simOMPL.projectStates(taskHandle, path)
-    for i = 2, pathProjection:rows() do
-        sim.addDrawingObjectItem(dwoPath, table.add(pathProjection:rowdata(i - 1), pathProjection:rowdata(i)))
+    for i = 2, pathProjection:cols() do
+        sim.addDrawingObjectItem(dwoPath, table.add(pathProjection:coldata(i - 1), pathProjection:coldata(i)))
     end
     sim.setStepping(false)
     return {dwoPath}
@@ -121,7 +110,7 @@ end
 -- @ret table.int dwos a table of handles of new drawing objects
 -- @cats drawing
 function simOMPL.drawPlannerData(taskHandle, pointSize, lineSize, color, startColor, goalColor)
-    simOMPL.__projectionMustBe3D(taskHandle)
+    __projectionMustBe3D(taskHandle)
     local states1, tags, tagsReal, edges, edgeWeights, startVertices, goalVertices = simOMPL.getPlannerData(taskHandle)
     local states = simOMPL.projectStates(taskHandle, states1)
     pointSize = pointSize or 0.02
@@ -137,17 +126,17 @@ function simOMPL.drawPlannerData(taskHandle, pointSize, lineSize, color, startCo
     local dwoLines = sim.addDrawingObject(sim.drawing_lines, lineSize, dupTol, parentHandle, maxItemCnt, color)
     local dwoStart = sim.addDrawingObject(sim.drawing_spherepoints, pointSize * 1.5, dupTol, parentHandle, maxItemCnt, startColor)
     local dwoGoal = sim.addDrawingObject(sim.drawing_spherepoints, pointSize * 1.5, dupTol, parentHandle, maxItemCnt, goalColor)
-    for i = 1, states:rows() do
-        sim.addDrawingObjectItem(dwoPoints, states:rowdata(i))
+    for i = 1, states:cols() do
+        sim.addDrawingObjectItem(dwoPoints, states:coldata(i))
     end
     for i = 1, #edges, 2 do
-        sim.addDrawingObjectItem(dwoLines, table.add(states:rowdata(edges[i + 0] + 1), states:rowdata(edges[i + 1] + 1)))
+        sim.addDrawingObjectItem(dwoLines, table.add(states:coldata(edges[i + 0] + 1), states:coldata(edges[i + 1] + 1)))
     end
     for i = 1, #startVertices do
-        sim.addDrawingObjectItem(dwoStart, states:rowdata(startVertices[i] + 1))
+        sim.addDrawingObjectItem(dwoStart, states:coldata(startVertices[i] + 1))
     end
     for i = 1, #goalVertices do
-        sim.addDrawingObjectItem(dwoGoal, states:rowdata(goalVertices[i] + 1))
+        sim.addDrawingObjectItem(dwoGoal, states:coldata(goalVertices[i] + 1))
     end
     sim.setStepping(false)
     return {dwoPoints, dwoLines, dwoStart, dwoGoal}

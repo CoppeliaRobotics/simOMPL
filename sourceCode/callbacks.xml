@@ -472,7 +472,7 @@
         </params>
         <return>
             <param name="states" type="matrix" storage="eigen">
-                <description>a matrix of states, representing the solution, from start to goal (one state per row).</description>
+                <description>a M×N matrix of states (where M is the state space dimension, and N is the number of states), representing the solution, from start to goal (one state per column).</description>
             </param>
         </return>
     </command>
@@ -491,7 +491,7 @@
         </params>
         <return>
             <param name="states" type="matrix" storage="eigen">
-                <description>a matrix of states, representing the configurations in the constructed search graph (one state per row).</description>
+                <description>a M×N matrix of states (where M is the state space dimension, and N is the number of states), representing the configurations in the constructed search graph (one state per column).</description>
             </param>
             <param name="tags" type="int[]">
                 <description>a table of tags (one integer for every vertex)</description>
@@ -548,7 +548,7 @@ end
                 <description>true if a solution has been found.</description>
             </param>
             <param name="states" type="matrix" storage="eigen">
-                <description>a matrix of states, representing the solution, from start to goal (one state per row).</description>
+                <description>a M×N matrix of states (where M is the state space dimension, and N is the number of states), representing the solution, from start to goal (one state per column).</description>
             </param>
         </return>
     </command>
@@ -681,12 +681,12 @@ end
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
             <param name="state" type="matrix" storage="eigen">
-                <description>matrix of state vectors (one state per row)</description>
+                <description>a M×N matrix of states (where M is the state space dimension, and N is the number of states), representing the solution, from start to goal (one state per column).</description>
             </param>
         </params>
         <return>
             <param name="projection" type="matrix" storage="eigen">
-                <description>matrix of state projection vectors (one projection vector per row)</description>
+                <description>a P×N matrix of projections (one projection vector per row)</description>
             </param>
         </return>
     </command>

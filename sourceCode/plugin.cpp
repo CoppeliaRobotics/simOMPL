@@ -1614,14 +1614,14 @@ public:
         const ob::PathPtr &path_ = task->problemDefinitionPtr->getSolutionPath();
         og::PathGeometric &path = static_cast<og::PathGeometric&>(*path_);
 
-        out->states.resize(path.getStateCount(), task->dim);
+        out->states.resize(task->dim, path.getStateCount());
         for(size_t i = 0; i < path.getStateCount(); i++)
         {
             const ob::StateSpace::StateType *s = path.getState(i);
             std::vector<double> v;
             task->stateSpacePtr->copyToReals(v, s);
             for(size_t j = 0; j < v.size(); j++)
-                out->states(i, j) = v[j];
+                out->states(j, i) = v[j];
         }
     }
 
@@ -1631,7 +1631,7 @@ public:
         ompl::base::PlannerData data(task->spaceInformationPtr);
         task->planner->getPlannerData(data);
 
-        out->states.resize(data.numVertices(), task->dim);
+        out->states.resize(task->dim, data.numVertices());
         for(size_t i = 0; i < data.numVertices(); i++)
         {
             ompl::base::PlannerDataVertex v(data.getVertex(i));
@@ -1640,7 +1640,7 @@ public:
             std::vector<double> stateReals;
             task->stateSpacePtr->copyToReals(stateReals, state);
             for(unsigned int j = 0; j < stateReals.size(); j++)
-                out->states(i, j) = stateReals[j];
+                out->states(j, i) = stateReals[j];
 
             int tag = v.getTag();
             out->tags.push_back(tag);
@@ -1790,22 +1790,22 @@ public:
     {
         TaskDef *task = getTask(in->taskHandle, true);
 
-        if(in->state.cols() != task->dim)
-            throw std::runtime_error("State matrix has an incorrect number of columns.");
+        if(in->state.rows() != task->dim)
+            throw std::runtime_error("State matrix has an incorrect number of rows.");
 
         const int projectionDim = task->projectionEvaluatorPtr->getDimension();
-        out->projection.resize(in->state.rows(), projectionDim);
+        out->projection.resize(projectionDim, in->state.cols());
 
-        for(size_t h = 0; h < (size_t)in->state.rows(); h++)
+        for(size_t h = 0; h < (size_t)in->state.cols(); h++)
         {
             ob::ScopedState<ob::CompoundStateSpace> state(task->stateSpacePtr);
             for(int i = 0; i < task->dim; i++)
-                state[i] = (double)in->state(h, i);
+                state[i] = (double)in->state(i, h);
 
             Eigen::VectorXd projection(projectionDim);
             task->projectionEvaluatorPtr->project(state(), projection);
             for(size_t j = 0; j < projection.size(); j++)
-                out->projection(h, j) = projection(j);
+                out->projection(j, h) = projection(j);
         }
     }
 
