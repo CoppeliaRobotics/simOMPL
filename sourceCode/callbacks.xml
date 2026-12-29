@@ -18,7 +18,7 @@
             <param name="type" type="int">
                 <description>type of this state space component (see <enum-ref name="StateSpaceType" />)</description>
             </param>
-            <param name="objectHandle" type="int">
+            <param name="objectHandle" type="handle">
                 <description>the object handle (a joint object if type is simOMPL.StateSpaceType.joint_position or .cyclic_joint_position, otherwise a shape)</description>
             </param>
             <param name="boundsLow" type="double[]">
@@ -33,7 +33,7 @@
             <param name="weight" type="double" default="1.0">
                 <description>the weight of this state space component, used for computing distance between states. Default value is 1.0</description>
             </param>
-            <param name="refObjectHandle" type="int" default="-1">
+            <param name="refObjectHandle" type="handle" default="-1">
                 <description>an object handle relative to which reference frame position/orientations will be evaluated. Default value is -1, for the absolute reference frame</description>
             </param>
         </params>
@@ -233,7 +233,7 @@
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="collisionPairHandles" type="int[]">
+            <param name="collisionPairHandles" type="handle[]">
                 <description>a table of 2*N handles, 2 for each collision pair. A collision pair is represented by a collider and a collidee, that will be tested against each other. The collider can be an object or a collection handle. The collidee can be an object or collection handle, or sim_handle_all, in which case the collider will be checked agains all other collidable objects in the scene.</description>
             </param>
         </params>
@@ -315,7 +315,7 @@
             <param name="metric" type="double[]" default="{1.0, 1.0, 1.0, 0.1}">
                 <description>a metric (x,y,z,angle) used to evaluate the dummy-dummy distance</description>
             </param>
-            <param name="refDummy" type="int" default="-1">
+            <param name="refDummy" type="handle" default="-1">
                 <description>handle to a reference dummy, relative to which the metric will be used</description>
             </param>
         </params>
