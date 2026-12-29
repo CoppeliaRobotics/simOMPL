@@ -116,7 +116,7 @@ struct TaskDef
         // goal ref. dummy:
         int refDummy;
         // goal metric:
-        double metric[4]; // x,y,z,angle(orientation), relative to refDummy
+        std::array<double, 4> metric; // x,y,z,angle(orientation), relative to refDummy
         // goal tolerance:
         double tolerance;
         // goal state:
@@ -1157,7 +1157,7 @@ public:
             s << prefix << "    goal dummy: " << task->goal.dummyPair.goalDummy << std::endl;
             s << prefix << "    ref dummy: " << task->goal.refDummy << std::endl;
             s << prefix << "    metric: {";
-            for(size_t i = 0; i < 4; i++)
+            for(size_t i = 0; i < task->goal.metric.size(); i++)
                 s << (i ? ", " : "") << task->goal.metric[i];
             s << "}" << std::endl;
             s << prefix << "    tolerance: " << task->goal.tolerance << std::endl;
@@ -1391,14 +1391,8 @@ public:
         task->goal.type = TaskDef::Goal::DUMMY_PAIR;
         task->goal.dummyPair.goalDummy = in->goalDummy;
         task->goal.dummyPair.robotDummy = in->robotDummy;
-
         task->goal.tolerance = in->tolerance;
-
-        task->goal.metric[0] = in->metric[0];
-        task->goal.metric[1] = in->metric[1];
-        task->goal.metric[2] = in->metric[2];
-        task->goal.metric[3] = in->metric[3];
-
+        task->goal.metric = in->metric;
         task->goal.refDummy = in->refDummy;
     }
 

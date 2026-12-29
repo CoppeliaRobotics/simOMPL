@@ -21,10 +21,10 @@
             <param name="objectHandle" type="handle">
                 <description>the object handle (a joint object if type is simOMPL.StateSpaceType.joint_position or .cyclic_joint_position, otherwise a shape)</description>
             </param>
-            <param name="boundsLow" type="double[]">
+            <param name="boundsLow" type="vector">
                 <description>lower bounds (if type is pose, specify only the 3 position components)</description>
             </param>
-            <param name="boundsHigh" type="double[]">
+            <param name="boundsHigh" type="vector">
                 <description>upper bounds (if type is pose, specify only the 3 position components)</description>
             </param>
             <param name="useForProjection" type="int">
@@ -249,8 +249,8 @@
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
-                <description>a table of numbers, whose size must be consistent with the robot's state space specified in this task object</description>
+            <param name="state" type="vector">
+                <description>a vector, whose size must be consistent with the robot's state space specified in this task object</description>
             </param>
         </params>
         <return>
@@ -266,8 +266,8 @@
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
-                <description>a table of numbers, whose size must be consistent with the robot's state space specified in this task object</description>
+            <param name="state" type="vector">
+                <description>a vector, whose size must be consistent with the robot's state space specified in this task object</description>
             </param>
         </params>
         <return>
@@ -283,8 +283,8 @@
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
-                <description>a table of numbers, whose size must be consistent with the robot's state space specified in this task object</description>
+            <param name="state" type="vector">
+                <description>a vector, whose size must be consistent with the robot's state space specified in this task object</description>
             </param>
         </params>
         <return>
@@ -312,7 +312,7 @@
             <param name="tolerance" type="double" default="0.001">
                 <description>tolerated dummy-dummy distance</description>
             </param>
-            <param name="metric" type="double[]" default="{1.0, 1.0, 1.0, 0.1}">
+            <param name="metric" type="double[4]" default="{1.0, 1.0, 1.0, 0.1}">
                 <description>a metric (x,y,z,angle) used to evaluate the dummy-dummy distance</description>
             </param>
             <param name="refDummy" type="handle" default="-1">
@@ -563,7 +563,7 @@ end
             </param>
         </params>
         <return>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>state vector</description>
             </param>
         </return>
@@ -577,7 +577,7 @@ end
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>state vector</description>
             </param>
         </params>
@@ -596,7 +596,7 @@ end
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>state vector</description>
             </param>
         </params>
@@ -615,7 +615,7 @@ end
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>state vector</description>
             </param>
         </params>
@@ -634,12 +634,12 @@ end
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>state vector</description>
             </param>
         </params>
         <return>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>state vector</description>
             </param>
         </return>
@@ -653,10 +653,10 @@ end
             <param name="taskHandle" type="string">
                 <description>a handle to a task object created with <command-ref name="createTask" /></description>
             </param>
-            <param name="a" type="double[]">
+            <param name="a" type="vector">
                 <description>state vector</description>
             </param>
-            <param name="b" type="double[]">
+            <param name="b" type="vector">
                 <description>state vector</description>
             </param>
         </params>
@@ -849,7 +849,7 @@ end
     <script-function name="goalCallback">
         <description>Callback for checking if the goal is satisfied.</description>
         <params>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>the state to test for goal satisfaction</description>
             </param>
         </params>
@@ -865,12 +865,12 @@ end
     <script-function name="projectionEvaluationCallback">
         <description>Callback for computing a (euclidean) projection of states.</description>
         <params>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>the state to compute the projection for</description>
             </param>
         </params>
         <return>
-            <param name="projection" type="double[]">
+            <param name="projection" type="vector">
                 <description>projected state, usualy of size 2 or 3, representing a point in plane or space.</description>
             </param>
         </return>
@@ -878,7 +878,7 @@ end
     <script-function name="stateValidationCallback">
         <description>Callback for checking the validity of states.</description>
         <params>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>the state to compute the projection for</description>
             </param>
         </params>
@@ -893,7 +893,7 @@ end
         <params>
         </params>
         <return>
-            <param name="sampledState" type="double[]">
+            <param name="sampledState" type="vector">
                 <description>a valid state</description>
             </param>
         </return>
@@ -901,7 +901,7 @@ end
     <script-function name="validStateSamplerCallbackNear">
         <description>Callback for sampling valid states in the proximity of a given state, within a certain distance.</description>
         <params>
-            <param name="state" type="double[]">
+            <param name="state" type="vector">
                 <description>the center state</description>
             </param>
             <param name="distance" type="double">
@@ -909,7 +909,7 @@ end
             </param>
         </params>
         <return>
-            <param name="sampledState" type="double[]">
+            <param name="sampledState" type="vector">
                 <description>a valid state</description>
             </param>
         </return>
