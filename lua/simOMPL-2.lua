@@ -29,7 +29,7 @@ end
 function simOMPL.getPathState(taskHandle, path, index)
     if index == 0 then error('invalid index') end
     if index < 0 then index = path:cols() + index + 1 end
-    return path:coldata(index)
+    return path:col(index)
 end
 
 -- @fun getProjectedPathLength get the length of the path projected onto the default projection
