@@ -212,8 +212,8 @@ end
 -- @fun setStateSpaceForJoints convenience function that wraps simOMPL.setStateSpace
 -- @arg string taskHandle the handle of the task
 -- @arg table.int jointHandles handles of the joints
--- @arg {type='table',item_type='int',default='{}'} useForProjection use for projection, same size as jointHandles
--- @arg {type='table',item_type='float',default='{}'} weight weights, same size as jointHandles
+-- @arg {type='table',item_type='int',default={}} useForProjection use for projection, same size as jointHandles
+-- @arg {type='table',item_type='float',default={}} weight weights, same size as jointHandles
 -- @cats state
 function simOMPL.setStateSpaceForJoints(taskHandle, jointHandles, useForProjection, weights)
     local ss = {}
