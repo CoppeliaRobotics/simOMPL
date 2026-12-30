@@ -2,7 +2,29 @@
 <?xml-stylesheet type="text/xsl" href="callbacks.xsl"?>
 
 <plugin name="simOMPL" version="2" info="OMPL (open motion planning library) Plugin" author="federico.ferri.it@gmail.com">
-    <description>The list of API functions below allows you to define and solve a motion planning problem with OMPL.</description>
+    <description>
+        The OMPL plugin allows you to define and solve a motion planning problem with OMPL.
+
+        ### Changes since previous version
+
+        - functions accept and return specialized types ([vector](../commonTypes.md#vector), [matrix](../commonTypes.md#matrix), [color](../commonTypes.md#color), [handle[]](../commonTypes.md#handleArray)) instead of plain tables:
+            - states (as argument and return values of functions) are organized as matrices, where each column is a state;
+            - similarly, individual states are organized as column vectors.
+
+        That broke backwards-compatibility with the functions:
+
+        - simOMPL.getPath:
+            - first return value: changed from [float[]](../commonTypes.md#floatArray) to [matrix](../commonTypes.md#matrix) of states;
+        - simOMPL.compute:
+            - second return value: changed from [float[]](../commonTypes.md#floatArray) to [matrix](../commonTypes.md#matrix) of states;
+        - simOMPL.getPlannerData:
+            - first return value: changed from [float[]](../commonTypes.md#floatArray) to [matrix](../commonTypes.md#matrix) of states;
+        - simOMPL.projectStates:
+            - second arg: changed from [float[]](../commonTypes.md#floatArray) to [matrix](../commonTypes.md#matrix) of states;
+            - first return value: changed from [float[]](../commonTypes.md#floatArray) to [matrix](../commonTypes.md#matrix) of states;
+
+        Note: when states are accessed via simOMPL.getPathStateCount() and simOMPL.getPathState(), no changes are required.
+    </description>
     <command name="createStateSpace">
         <description>Create a component of the state space for the motion planning problem.
             <br />
