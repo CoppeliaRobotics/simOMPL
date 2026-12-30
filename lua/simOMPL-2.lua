@@ -24,7 +24,7 @@ end
 -- @arg string taskHandle the handle of the task
 -- @arg matrix path the path, as returned by simOMPL.getPath
 -- @arg int index the index, starting from 1
--- @ret table.float state a state extracted from the path
+-- @ret vector state a state extracted from the path
 -- @cats path, state
 function simOMPL.getPathState(taskHandle, path, index)
     if index == 0 then error('invalid index') end
@@ -76,20 +76,22 @@ local function __projectionMustBe3D(taskHandle)
     end
 end
 
+-- backwards-compatibility shims for sim-1 functions:
+local function __colorToTable3(c) return {c.r, c.g, c.b} end
+local function __objectToHandle(o) return o.handle end
+
 -- @fun drawPath draw a solution path for the specified motion planning task (as lines)
 -- @arg string taskHandle the handle of the task
 -- @arg matrix path the path, as returned by simOMPL.getPath
--- @arg float lineSize size of the line (in pixels)
--- @arg {type='table',item_type='float',size=3} color color of the lines
--- @arg int extraAttributes extra attributes to pass to sim.addDrawingObject
--- @ret table.int dwos a table of handles of new drawing objects
+-- @arg {type='float',default=2.} lineSize size of the line (in pixels)
+-- @arg {type='color',default='red'} color color of the lines
+-- @arg {type='int',default=0} extraAttributes extra attributes to pass to sim.addDrawingObject
+-- @ret handle[] dwos a table of handles of new drawing objects
 -- @cats path, drawing
 function simOMPL.drawPath(taskHandle, path, lineSize, color, extraAttributes)
     __projectionMustBe3D(taskHandle)
-    lineSize = lineSize or 2
     parentObjectHandle = -1
-    color = color or {1, 0, 0}
-    extraAttributes = extraAttributes or 0
+    color = __colorToTable3(color)
     sim.setStepping(true)
     local dwoPath = sim.addDrawingObject(sim.drawing_lines + extraAttributes, lineSize, 0, parentObjectHandle, 99999, color)
     local pathProjection = simOMPL.projectStates(taskHandle, path)
@@ -102,22 +104,20 @@ end
 
 -- @fun drawPlannerData draw planner data (graph) extracted from the specified motion planning task
 -- @arg string taskHandle handle of the task
--- @arg float pointSize size of nodes (in meters)
--- @arg float lineSize size of lines (in pixels)
--- @arg {type='table',item_type='float',size=3} color color of nodes and lines
--- @arg {type='table',item_type='float',size=3} startColor color of start nodes
--- @arg {type='table',item_type='float',size=3} goalColor color of goal nodes
--- @ret table.int dwos a table of handles of new drawing objects
+-- @arg {type='float',default=0.02} pointSize size of nodes (in meters)
+-- @arg {type='float',default=2.} lineSize size of lines (in pixels)
+-- @arg {type='color',default={0.5,0.5,0.5}} color color of nodes and lines
+-- @arg {type='color',default={0.5,0.5,0.5}} startColor color of start nodes
+-- @arg {type='color',default={0.5,0.5,0.5}} goalColor color of goal nodes
+-- @ret handle[] dwos a table of handles of new drawing objects
 -- @cats drawing
 function simOMPL.drawPlannerData(taskHandle, pointSize, lineSize, color, startColor, goalColor)
     __projectionMustBe3D(taskHandle)
     local states1, tags, tagsReal, edges, edgeWeights, startVertices, goalVertices = simOMPL.getPlannerData(taskHandle)
     local states = simOMPL.projectStates(taskHandle, states1)
-    pointSize = pointSize or 0.02
-    lineSize = lineSize or 2
-    color = color or {0.5, 0.5, 0.5}
-    startColor = startColor or {0.5, 0.5, 0.5}
-    goalColor = goalColor or {0.5, 0.5, 0.5}
+    color = __colorToTable3(color)
+    startColor = __colorToTable3(startColor)
+    goalColor = __colorToTable3(goalColor)
     local dupTol = 0
     local parentHandle = -1
     local maxItemCnt = 999999
@@ -144,10 +144,13 @@ end
 
 -- @fun removeDrawingObjects remove the drawing objects created with related functions
 -- @arg string taskHandle handle of the task
--- @arg table.int dwos table of handles to drawing objects, as returned by the functions
+-- @arg handle[] dwos table of handles to drawing objects, as returned by the functions
 -- @cats drawing
 function simOMPL.removeDrawingObjects(taskHandle, dwos)
-    for i, ob in pairs(dwos) do sim.removeDrawingObject(ob) end
+    for i, dwo in ipairs(dwos) do
+        dwo = __objectToHandle(dwo)
+        sim.removeDrawingObject(dwo)
+    end
 end
 
 -- @fun createStateSpaceForJoint convenience function that wraps simOMPL.createStateSpace
@@ -172,8 +175,8 @@ end
 -- @fun setStateSpaceForJoints convenience function that wraps simOMPL.setStateSpace
 -- @arg string taskHandle the handle of the task
 -- @arg handle[] jointHandles handles of the joints
--- @arg {type='table',item_type='int',default='{}'} useForProjection use for projection, same size as jointHandles
--- @arg {type='table',item_type='float',default='{}'} weight weights, same size as jointHandles
+-- @arg {type='int[]',default={}} useForProjection use for projection, same size as jointHandles
+-- @arg {type='float[]',default={}} weight weights, same size as jointHandles
 -- @cats state
 function simOMPL.setStateSpaceForJoints(taskHandle, jointHandles, useForProjection, weights)
     local sim2 = require 'sim-2'
