@@ -799,58 +799,51 @@ end
         </return>
     </command>
     <enum name="Algorithm" item-prefix="algorithm_" base="30001">
-        <item name="BiTRRT">
-        </item>
-        <item name="BITstar">
-        </item>
-        <item name="BKPIECE1">
-        </item>
-        <item name="CForest">
-        </item>
-        <item name="EST">
-        </item>
-        <item name="FMT">
-        </item>
-        <item name="KPIECE1">
-        </item>
-        <item name="LazyPRM">
-        </item>
-        <item name="LazyPRMstar">
-        </item>
-        <item name="LazyRRT">
-        </item>
-        <item name="LBKPIECE1">
-        </item>
-        <item name="LBTRRT">
-        </item>
-        <item name="PDST">
-        </item>
-        <item name="PRM">
-        </item>
-        <item name="PRMstar">
-        </item>
+        <item name="BiTRRT" />
+        <item name="BITstar" />
+        <item name="BKPIECE1" />
+        <item name="CForest" />
+        <item name="EST" />
+        <item name="FMT" />
+        <item name="KPIECE1" />
+        <item name="LazyPRM" />
+        <item name="LazyPRMstar" />
+        <item name="LazyRRT" />
+        <item name="LBKPIECE1" />
+        <item name="LBTRRT" />
+        <item name="PDST" />
+        <item name="PRM" />
+        <item name="PRMstar" />
         <!-- parallel planners are not supported:
-        <item name="pRRT">
-        </item>
-        <item name="pSBL">
-        </item>
+        <item name="pRRT" />
+        <item name="pSBL" />
         -->
-        <item name="RRT">
-        </item>
-        <item name="RRTConnect">
-        </item>
-        <item name="RRTstar">
-        </item>
-        <item name="SBL">
-        </item>
-        <item name="SPARS">
-        </item>
-        <item name="SPARStwo">
-        </item>
-        <item name="STRIDE">
-        </item>
-        <item name="TRRT">
-        </item>
+        <item name="RRT" />
+        <item name="RRTConnect" />
+        <item name="RRTstar" />
+        <item name="SBL" />
+        <item name="SPARS" />
+        <item name="SPARStwo" />
+        <item name="STRIDE" />
+        <item name="TRRT" />
+        <!-- Additional planners supported with the OMPL 2.0.3 update. -->
+        <item name="ABITstar" />
+        <item name="AITstar" />
+        <item name="ATRRT" />
+        <item name="BFMT" />
+        <item name="BiEST" />
+        <item name="BiRLRT" />
+        <item name="BLITstar" />
+        <item name="EIRMstar" />
+        <item name="EITstar" />
+        <item name="InformedRRTstar" />
+        <item name="LazyLBTRRT" />
+        <item name="ProjEST" />
+        <item name="RLRT" />
+        <item name="RRTsharp" />
+        <item name="RRTXstatic" />
+        <item name="SORRTstar" />
+        <item name="TRRTstar" />
     </enum>
     <enum name="StateSpaceType" item-prefix="statespacetype_" base="50001">
         <item name="position2d">
