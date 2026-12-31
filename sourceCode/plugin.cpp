@@ -12,6 +12,8 @@
 #include <ompl/base/StateSpace.h>
 #include <ompl/geometric/PathSimplifier.h>
 #include <ompl/base/samplers/UniformValidStateSampler.h>
+#include <ompl/base/objectives/PathLengthOptimizationObjective.h>
+#include <ompl/base/samplers/informed/RejectionInfSampler.h>
 
 #include <ompl/base/spaces/RealVectorStateSpace.h>
 #include <ompl/base/spaces/SE2StateSpace.h>
@@ -49,6 +51,27 @@
 #else
 #include <ompl/geometric/planners/bitstar/BITstar.h>
 #endif
+#endif
+
+// Additional planners supported with the OMPL 2.0.3 update:
+#if OMPL_VERSION_VALUE >= 2000000 // 2.0.0
+#include <ompl/geometric/planners/est/BiEST.h>
+#include <ompl/geometric/planners/est/ProjEST.h>
+#include <ompl/geometric/planners/fmt/BFMT.h>
+#include <ompl/geometric/planners/informedtrees/ABITstar.h>
+#include <ompl/geometric/planners/informedtrees/AITstar.h>
+#include <ompl/geometric/planners/informedtrees/EIRMstar.h>
+#include <ompl/geometric/planners/informedtrees/EITstar.h>
+#include <ompl/geometric/planners/lazyinformedtrees/BLITstar.h>
+#include <ompl/geometric/planners/rlrt/BiRLRT.h>
+#include <ompl/geometric/planners/rlrt/RLRT.h>
+#include <ompl/geometric/planners/rrt/ATRRT.h>
+#include <ompl/geometric/planners/rrt/InformedRRTstar.h>
+#include <ompl/geometric/planners/rrt/LazyLBTRRT.h>
+#include <ompl/geometric/planners/rrt/RRTsharp.h>
+#include <ompl/geometric/planners/rrt/RRTXstatic.h>
+#include <ompl/geometric/planners/rrt/SORRTstar.h>
+#include <ompl/geometric/planners/rrt/TRRTstar.h>
 #endif
 
 #include <simPlusPlus-2/Plugin.h>
@@ -963,6 +986,61 @@ ob::ValidStateSamplerPtr allocValidStateSampler(const ob::SpaceInformation *si, 
     return ob::ValidStateSamplerPtr(new ValidStateSampler(si, task));
 }
 
+// OMPL's PathLengthDirectInfSampler only supports a restricted set of state
+// spaces: R^n, SE(2), SE(3), Dubins, Reeds-Shepp, or a compound state space
+// with exactly one RealVector subspace. simOMPL's state space is a generic
+// compound space, so informed planners would otherwise throw when they try to
+// allocate the direct sampler. Fall back to rejection-based informed sampling
+// for the unsupported cases.
+bool supportsDirectPathLengthInformedSampler(const ob::StateSpacePtr &space)
+{
+    if(!space->isCompound())
+    {
+        return space->getType() == ob::STATE_SPACE_REAL_VECTOR ||
+               space->getType() == ob::STATE_SPACE_UNKNOWN;
+    }
+
+    const ob::CompoundStateSpace *compound = space->as<ob::CompoundStateSpace>();
+
+    if(space->getType() == ob::STATE_SPACE_SE2 ||
+            space->getType() == ob::STATE_SPACE_SE3 ||
+            space->getType() == ob::STATE_SPACE_DUBINS ||
+            space->getType() == ob::STATE_SPACE_REEDS_SHEPP)
+    {
+        if(compound->getSubspaceCount() != 2u)
+            return false;
+        for(unsigned int i = 0; i < 2; i++)
+        {
+            const int type = compound->getSubspace(i)->getType();
+            if(type != ob::STATE_SPACE_REAL_VECTOR &&
+                    type != ob::STATE_SPACE_SO2 &&
+                    type != ob::STATE_SPACE_SO3)
+                return false;
+        }
+        return true;
+    }
+
+    return compound->getSubspaceCount() == 1u &&
+           compound->getSubspace(0)->getType() == ob::STATE_SPACE_REAL_VECTOR;
+}
+
+class SimPathLengthOptimizationObjective : public ob::PathLengthOptimizationObjective
+{
+public:
+    SimPathLengthOptimizationObjective(const ob::SpaceInformationPtr &si)
+        : ob::PathLengthOptimizationObjective(si)
+    {
+    }
+
+    ob::InformedSamplerPtr allocInformedStateSampler(const ob::ProblemDefinitionPtr &probDefn,
+                                                     unsigned int maxNumberCalls) const override
+    {
+        if(supportsDirectPathLengthInformedSampler(probDefn->getSpaceInformation()->getStateSpace()))
+            return ob::PathLengthOptimizationObjective::allocInformedStateSampler(probDefn, maxNumberCalls);
+        return std::make_shared<ob::RejectionInfSampler>(probDefn, maxNumberCalls);
+    }
+};
+
 class OutputHandler : public ompl::msg::OutputHandler
 {
 public:
@@ -1334,6 +1412,58 @@ public:
         }
     }
 
+    // Planners that use OMPL's path-length optimization objective to build an
+    // informed sampler. They need SimPathLengthOptimizationObjective so that
+    // they work with simOMPL's compound state spaces too.
+    bool needsSimPathLengthOptimizationObjective(Algorithm algorithm)
+    {
+        switch(algorithm)
+        {
+        case simompl_algorithm_ABITstar:
+        case simompl_algorithm_AITstar:
+        case simompl_algorithm_BITstar:
+        case simompl_algorithm_BLITstar:
+        case simompl_algorithm_EIRMstar:
+        case simompl_algorithm_EITstar:
+        case simompl_algorithm_InformedRRTstar:
+        case simompl_algorithm_SORRTstar:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    // These planners only handle goals that derive from GoalSampleableRegion
+    // (GoalState / GoalStates). Some of them crash or throw when given the
+    // plugin's custom Goal (dummy-pair or callback goals), so reject that
+    // combination cleanly instead of letting OMPL fail at solve time.
+    bool requiresSampleableGoal(Algorithm algorithm)
+    {
+        switch(algorithm)
+        {
+        case simompl_algorithm_ABITstar:
+        case simompl_algorithm_AITstar:
+        case simompl_algorithm_ATRRT:
+        case simompl_algorithm_BFMT:
+        case simompl_algorithm_BiEST:
+        case simompl_algorithm_BiRLRT:
+        case simompl_algorithm_BITstar:
+        case simompl_algorithm_BLITstar:
+        case simompl_algorithm_EIRMstar:
+        case simompl_algorithm_EITstar:
+        case simompl_algorithm_InformedRRTstar:
+        case simompl_algorithm_LazyLBTRRT:
+        case simompl_algorithm_ProjEST:
+        case simompl_algorithm_RRTsharp:
+        case simompl_algorithm_RRTXstatic:
+        case simompl_algorithm_SORRTstar:
+        case simompl_algorithm_TRRTstar:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     void setStartState(setStartState_in *in, setStartState_out *out)
     {
         TaskDef *task = getTask(in->taskHandle);
@@ -1436,6 +1566,25 @@ public:
             PLANNER(BiTRRT);
             PLANNER(BITstar);
 #endif
+#if OMPL_VERSION_VALUE >= 2000000 // 2.0.0
+            PLANNER(ABITstar);
+            PLANNER(AITstar);
+            PLANNER(ATRRT);
+            PLANNER(BFMT);
+            PLANNER(BiEST);
+            PLANNER(BiRLRT);
+            PLANNER(BLITstar);
+            PLANNER(EIRMstar);
+            PLANNER(EITstar);
+            PLANNER(InformedRRTstar);
+            PLANNER(LazyLBTRRT);
+            PLANNER(ProjEST); // needs projection
+            PLANNER(RLRT);
+            PLANNER(RRTsharp);
+            PLANNER(RRTXstatic);
+            PLANNER(SORRTstar);
+            PLANNER(TRRTstar);
+#endif
         }
 #undef PLANNER
         return planner;
@@ -1495,6 +1644,15 @@ public:
             goal = ob::GoalPtr(new Goal(task->spaceInformationPtr, task, (double)task->goal.tolerance));
         }
         task->problemDefinitionPtr->setGoal(goal);
+
+        if(task->goal.type != TaskDef::Goal::STATE && requiresSampleableGoal(task->algorithm))
+            throw std::runtime_error("Algorithm " + std::string(algorithm_string(task->algorithm)) +
+                                     " requires a goal state (setGoalState/addGoalState); "
+                                     "dummy-pair and callback goals are not supported with this algorithm.");
+
+        if(needsSimPathLengthOptimizationObjective(task->algorithm))
+            task->problemDefinitionPtr->setOptimizationObjective(
+                std::make_shared<SimPathLengthOptimizationObjective>(task->spaceInformationPtr));
 
         task->planner = plannerFactory(task->algorithm, task->spaceInformationPtr);
         if(!task->planner)
