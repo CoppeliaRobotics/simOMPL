@@ -1,10 +1,15 @@
 cmake_minimum_required(VERSION 3.16.3)
-project(simOMPL VERSION 2)
+project(simOMPL-2 VERSION 2 LANGUAGES NONE)
 
-set(CMAKE_INCLUDE_CURRENT_DIR ON)
-set(CMAKE_MACOSX_RPATH 1)
-
-find_package(Boost REQUIRED COMPONENTS serialization)
+# simOMPL-2 is a pure-Lua shim.  Base and geometric planning is provided by the
+# ompl-lua LuaRock; this project installs only the CoppeliaSim-bound state
+# spaces, state I/O, collision checking, dummy-pair goals and drawing helpers.
+#
+# Runtime dependency: the ompl-lua LuaRock must be installed in the simulator's
+# LuaRocks tree, e.g.:
+#   <app>/Contents/Resources/luarocks/share/lua/5.4/ompl.lua
+#   <app>/Contents/Resources/luarocks/lib/lua/5.4/ompl/core.so
+# CMake installs the Lua files only and does not bundle the rock.
 
 if(NOT COPPELIASIM_INCLUDE_DIR)
     if(DEFINED ENV{COPPELIASIM_ROOT_DIR})
@@ -13,54 +18,10 @@ if(NOT COPPELIASIM_INCLUDE_DIR)
         set(COPPELIASIM_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../include)
     endif()
 endif()
-list(APPEND CMAKE_MODULE_PATH
-    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
-    ${COPPELIASIM_INCLUDE_DIR}/cmake)
-find_package(CoppeliaSim 4.5.1.7 REQUIRED COMPONENTS simLib-2 simPlusPlus-2)
-find_package(Eigen3 REQUIRED)
+list(APPEND CMAKE_MODULE_PATH ${COPPELIASIM_INCLUDE_DIR}/cmake)
+find_package(CoppeliaSim 4.5.1.7 REQUIRED)
 
-include(ExternalProject)
-set(OMPL_VERSION 2.0.3)
-set(OMPL_ABI_VERSION 19)
-set(OMPL_PREFIX ${CMAKE_CURRENT_BINARY_DIR}/ompl-${OMPL_VERSION}-prefix)
-set(OMPL_SRC_DIR ${OMPL_PREFIX}/src/ompl-${OMPL_VERSION})
-set(OMPL_BUILD_DIR ${OMPL_PREFIX}/src/ompl-${OMPL_VERSION}-build)
-set(OMPL_INSTALL_DIR ${OMPL_PREFIX}/install)
-ExternalProject_Add(ompl-${OMPL_VERSION}
-    URL https://github.com/ompl/ompl/archive/${OMPL_VERSION}.tar.gz
-    CMAKE_ARGS
-        -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
-        -DOMPL_BUILD_DEMOS=OFF
-        -DOMPL_BUILD_PYTHON_BINDINGS=OFF
-        -DOMPL_BUILD_TESTS=OFF
-        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
-    BUILD_COMMAND ${CMAKE_COMMAND} --build ${OMPL_BUILD_DIR} --config ${CMAKE_BUILD_TYPE}
-    INSTALL_COMMAND ${CMAKE_COMMAND} --install ${OMPL_BUILD_DIR} --config ${CMAKE_BUILD_TYPE} --prefix ${OMPL_INSTALL_DIR}
-)
-set(OMPL_INCLUDE_DIR "${OMPL_INSTALL_DIR}/include/ompl-2.0")
-set(OMPL_LIB_DIR "${OMPL_INSTALL_DIR}/lib")
+message(STATUS "simOMPL-2: pure-Lua shim (runtime dependency: ompl-lua LuaRock)")
 
-include_directories(${OMPL_INCLUDE_DIR})
-link_directories(${OMPL_LIB_DIR})
-
-include_directories(${CMAKE_CURRENT_BINARY_DIR}/generated)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/external)
-
-coppeliasim_generate_stubs(${CMAKE_CURRENT_BINARY_DIR}/generated XML_FILE ${CMAKE_CURRENT_SOURCE_DIR}/sourceCode/callbacks.xml LUA_FILE ${CMAKE_CURRENT_SOURCE_DIR}/lua/simOMPL-2.lua)
-
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/sourceCode/config.h.in ${CMAKE_CURRENT_BINARY_DIR}/config.h)
-
-coppeliasim_add_plugin(simOMPL SOURCES sourceCode/plugin.cpp)
-add_dependencies(simOMPL ompl-${OMPL_VERSION})
-target_link_libraries(simOMPL PRIVATE Boost::boost Boost::serialization)
-target_link_libraries(simOMPL PRIVATE Eigen3::Eigen)
-target_link_libraries(simOMPL PRIVATE ompl)
-if(APPLE)
-    foreach(lib_name "libompl.dylib" "libompl.${OMPL_ABI_VERSION}.dylib" "libompl.${OMPL_VERSION}.dylib")
-        install(FILES "${OMPL_LIB_DIR}/${lib_name}" DESTINATION ${COPPELIASIM_LIBRARIES_DIR})
-    endforeach()
-elseif(UNIX)
-    foreach(lib_name "libompl.so" "libompl.so.${OMPL_ABI_VERSION}" "libompl.so.${OMPL_VERSION}")
-        install(FILES "${OMPL_LIB_DIR}/${lib_name}" DESTINATION ${COPPELIASIM_LIBRARIES_DIR})
-    endforeach()
-endif()
+coppeliasim_add_lua(lua/simOMPL-2.lua)
+coppeliasim_add_lua_directory(lua/simOMPL-2)
